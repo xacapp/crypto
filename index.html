@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TERMINAL by cosd3</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #121215;
+      --surface-hover: #1a1a1f;
+      --border: #222228;
+      --text: #fafafa;
+      --text-muted: #8e8e98;
+      --up: #00e676;
+      --up-bg: rgba(0, 230, 118, 0.14);
+      --down: #ff3b5c;
+      --down-bg: rgba(255, 59, 92, 0.14);
+      --star: #ffd54f;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+      padding-bottom: 32px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: rgba(9, 9, 11, 0.9);
+      backdrop-filter: blur(12px);
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: -0.3px;
+    }
+
+    .brand-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--up);
+      box-shadow: 0 0 8px var(--up);
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    .currency-toggle {
+      display: flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .curr-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .curr-btn.active {
+      background: var(--text);
+      color: var(--bg);
+    }
+
+    /* Selected Coin Hero */
+    .hero {
+      padding: 16px;
+    }
+
+    .coin-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .coin-name-block {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .coin-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 13px;
+    }
+
+    .coin-symbol {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .coin-full {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .price-block {
+      text-align: right;
+    }
+
+    .main-price {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      font-variant-numeric: tabular-nums;
+      transition: color 0.25s ease;
+    }
+
+    .flash-up { color: var(--up) !important; }
+    .flash-down { color: var(--down) !important; }
+
+    .price-change {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .up { color: var(--up); background: var(--up-bg); }
+    .down { color: var(--down); background: var(--down-bg); }
+
+    /* Chart Controls */
+    .chart-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 16px 10px;
+      gap: 8px;
+    }
+
+    .timeframes {
+      display: flex;
+      gap: 4px;
+      background: var(--surface);
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .tf-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .tf-btn.active {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    .chart-type-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    /* Chart */
+    .chart-wrapper {
+      position: relative;
+      width: 100%;
+      height: 260px;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    #chart { width: 100%; height: 100%; }
+
+    .chart-loader {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(9, 9, 11, 0.7);
+      font-size: 13px;
+      color: var(--text-muted);
+      pointer-events: none;
+      opacity: 0;
+      transition: 0.2s;
+    }
+
+    .chart-loader.visible { opacity: 1; }
+
+    /* Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 12px 16px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .stat-label { font-size: 11px; color: var(--text-muted); margin-bottom: 3px; }
+    .stat-val { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    /* Converter Card */
+    .section { padding: 8px 16px 0; }
+
+    .converter-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .converter-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .swap-btn {
+      background: var(--surface-hover);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .conv-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .conv-input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+      min-width: 0;
+    }
+
+    .conv-select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .conv-result {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .conv-result strong {
+      color: var(--text);
+      font-size: 15px;
+    }
+
+    /* Filter Tabs & Search */
+    .filter-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+
+    .search-box {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      margin-bottom: 12px;
+    }
+
+    .search-box::placeholder { color: var(--text-muted); }
+
+    /* Coin List */
+    .coin-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .coin-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.25s;
+    }
+
+    .coin-row:active { transform: scale(0.985); }
+    .coin-row.selected { border-color: var(--text); background: var(--surface-hover); }
+    .coin-row.tick-up { border-color: rgba(0, 230, 118, 0.55); }
+    .coin-row.tick-down { border-color: rgba(255, 59, 92, 0.55); }
+
+    .row-left { display: flex; align-items: center; gap: 10px; }
+
+    .star-btn {
+      background: none;
+      border: none;
+      font-size: 17px;
+      line-height: 1;
+      cursor: pointer;
+      color: var(--text-muted);
+      padding: 2px 4px;
+    }
+
+    .star-btn.active { color: var(--star); }
+
+    .row-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 11px;
+    }
+
+    .row-sym { font-weight: 700; font-size: 15px; }
+    .row-name { font-size: 12px; color: var(--text-muted); }
+    .row-right { text-align: right; }
+
+    .row-price {
+      font-weight: 700;
+      font-size: 15px;
+      font-variant-numeric: tabular-nums;
+      transition: color 0.25s ease;
+    }
+
+    .row-change {
+      font-size: 12px;
+      font-weight: 600;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .empty-msg {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+      padding: 20px 10px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="brand">
+      <div class="live-dot"></div>
+      <span>TERMINAL</span>
+      <span class="brand-tag">by cosd3</span>
+    </div>
+    <div class="currency-toggle">
+      <button class="curr-btn active" data-curr="USD">USD</button>
+      <button class="curr-btn" data-curr="RUB">RUB</button>
+    </div>
+  </div>
+
+  <div class="hero">
+    <div class="coin-title-row">
+      <div class="coin-name-block">
+        <div class="coin-badge" id="heroBadge">BTC</div>
+        <div>
+          <div class="coin-symbol" id="heroSymbol">BTC / USDT</div>
+          <div class="coin-full" id="heroName">Bitcoin</div>
+        </div>
+      </div>
+      <div class="price-block">
+        <div class="main-price" id="heroPrice">$0.00</div>
+        <div class="price-change up" id="heroChange">+0.00%</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-controls">
+    <div class="timeframes" id="tfGroup">
+      <button class="tf-btn" data-tf="15m">15М</button>
+      <button class="tf-btn active" data-tf="1h">1Ч</button>
+      <button class="tf-btn" data-tf="4h">4Ч</button>
+      <button class="tf-btn" data-tf="1d">1Д</button>
+      <button class="tf-btn" data-tf="1w">1Н</button>
+    </div>
+    <button class="chart-type-btn" id="chartTypeBtn">Свечи</button>
+  </div>
+
+  <div class="chart-wrapper">
+    <div id="chart"></div>
+    <div class="chart-loader" id="chartLoader">Загрузка котировок...</div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Макс 24ч</div>
+      <div class="stat-val" id="statHigh">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Мин 24ч</div>
+      <div class="stat-val" id="statLow">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Объём 24ч</div>
+      <div class="stat-val" id="statVol">—</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="converter-card">
+      <div class="converter-top">
+        <div class="section-title">Конвертер</div>
+        <button class="swap-btn" id="swapConvBtn">⇄ Развернуть</button>
+      </div>
+      <div class="conv-row">
+        <input type="number" step="any" min="0" class="conv-input" id="convAmount" value="1" />
+        <select class="conv-select" id="convFrom"></select>
+      </div>
+      <div class="conv-row" style="margin-bottom: 6px;">
+        <select class="conv-select" id="convTo" style="width: 100%;"></select>
+      </div>
+      <div class="conv-result" id="convOutput">Итого: <strong>—</strong></div>
+    </div>
+
+    <div class="filter-tabs">
+      <button class="tab-btn active" id="tabAll">Все монеты</button>
+      <button class="tab-btn" id="tabFav">★ Избранное (<span id="favCount">0</span>)</button>
+    </div>
+
+    <input type="text" class="search-box" id="searchInput" placeholder="Поиск монеты (BTC, TON, SOL, NOT...)" />
+    <div class="coin-list" id="coinList"></div>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      tg.setHeaderColor('#09090b');
+      tg.setBackgroundColor('#09090b');
+    }
+
+    const COINS = [
+      { symbol: 'BTC', pair: 'BTCUSDT', name: 'Bitcoin' },
+      { symbol: 'ETH', pair: 'ETHUSDT', name: 'Ethereum' },
+      { symbol: 'TON', pair: 'TONUSDT', name: 'Toncoin' },
+      { symbol: 'SOL', pair: 'SOLUSDT', name: 'Solana' },
+      { symbol: 'BNB', pair: 'BNBUSDT', name: 'BNB' },
+      { symbol: 'XRP', pair: 'XRPUSDT', name: 'Ripple' },
+      { symbol: 'DOGE', pair: 'DOGEUSDT', name: 'Dogecoin' },
+      { symbol: 'NOT', pair: 'NOTUSDT', name: 'Notcoin' },
+      { symbol: 'TRX', pair: 'TRXUSDT', name: 'TRON' },
+      { symbol: 'ADA', pair: 'ADAUSDT', name: 'Cardano' },
+      { symbol: 'AVAX', pair: 'AVAXUSDT', name: 'Avalanche' },
+      { symbol: 'PEPE', pair: 'PEPEUSDT', name: 'Pepe' }
+    ];
+
+    const FAV_STORAGE_KEY = 'terminal_cosd3_favorites_v1';
+
+    function loadFavorites() {
+      try {
+        const raw = localStorage.getItem(FAV_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : ['BTCUSDT', 'TONUSDT'];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return ['BTCUSDT', 'TONUSDT'];
+      }
+    }
+
+    function saveFavorites(arr) {
+      try {
+        localStorage.setItem(FAV_STORAGE_KEY, JSON.stringify(arr));
+      } catch (e) {}
+    }
+
+    let state = {
+      selectedPair: 'BTCUSDT',
+      timeframe: '1h',
+      chartType: 'candle',
+      currency: 'USD',
+      usdToRub: 95.0,
+      tickers: {},
+      search: '',
+      onlyFavorites: false,
+      favorites: loadFavorites(),
+      lastCandle: null
+    };
+
+    // Chart Setup
+    const chartContainer = document.getElementById('chart');
+    const chart = LightweightCharts.createChart(chartContainer, {
+      layout: {
+        background: { type: 'solid', color: '#09090b' },
+        textColor: '#8e8e98',
+        fontSize: 11,
+      },
+      grid: {
+        vertLines: { color: '#16161b' },
+        horzLines: { color: '#16161b' },
+      },
+      crosshair: {
+        mode: LightweightCharts.CrosshairMode.Normal,
+        vertLine: { color: '#44444e', labelBackgroundColor: '#222228' },
+        horzLine: { color: '#44444e', labelBackgroundColor: '#222228' },
+      },
+      rightPriceScale: {
+        borderColor: '#222228',
+        scaleMargins: { top: 0.12, bottom: 0.12 },
+      },
+      timeScale: {
+        borderColor: '#222228',
+        timeVisible: true,
+        secondsVisible: false,
+      },
+      handleScroll: { vertTouchDrag: false },
+    });
+
+    let candleSeries = chart.addCandlestickSeries({
+      upColor: '#00e676',
+      downColor: '#ff3b5c',
+      borderVisible: false,
+      wickUpColor: '#00e676',
+      wickDownColor: '#ff3b5c',
+    });
+
+    let areaSeries = chart.addAreaSeries({
+      lineColor: '#ffffff',
+      topColor: 'rgba(255, 255, 255, 0.22)',
+      bottomColor: 'rgba(255, 255, 255, 0.0)',
+      lineWidth: 2,
+      visible: false,
+    });
+
+    new ResizeObserver(() => {
+      chart.applyOptions({ width: chartContainer.clientWidth });
+    }).observe(chartContainer);
+
+    // Converter Init
+    const convFromEl = document.getElementById('convFrom');
+    const convToEl = document.getElementById('convTo');
+    const convAmountEl = document.getElementById('convAmount');
+    const convOutputEl = document.getElementById('convOutput');
+
+    function initConverterSelects() {
+      const assets = [
+        ...COINS.map(c => ({ id: c.symbol, label: `${c.symbol} (${c.name})` })),
+        { id: 'USD', label: 'USD (Доллар / USDT)' },
+        { id: 'RUB', label: 'RUB (Российский рубль)' }
+      ];
+      const opts = assets.map(a => `<option value="${a.id}">${a.label}</option>`).join('');
+      convFromEl.innerHTML = opts;
+      convToEl.innerHTML = opts;
+      convFromEl.value = 'BTC';
+      convToEl.value = 'USD';
+    }
+
+    function getAssetUsdPrice(assetId) {
+      if (assetId === 'USD') return 1;
+      if (assetId === 'RUB') return state.usdToRub > 0 ? 1 / state.usdToRub : 0.01;
+      const coin = COINS.find(c => c.symbol === assetId);
+      if (!coin) return 0;
+      return state.tickers[coin.pair]?.price || 0;
+    }
+
+    function updateConverter() {
+      const amount = parseFloat(convAmountEl.value);
+      const fromId = convFromEl.value;
+      const toId = convToEl.value;
+      if (!amount || amount < 0) {
+        convOutputEl.innerHTML = 'Итого: <strong>0</strong>';
+        return;
+      }
+      const fromUsd = getAssetUsdPrice(fromId);
+      const toUsd = getAssetUsdPrice(toId);
+      if (!fromUsd || !toUsd) {
+        convOutputEl.innerHTML = 'Итого: <strong>Загрузка курса...</strong>';
+        return;
+      }
+      const converted = (amount * fromUsd) / toUsd;
+      let formatted;
+      if (converted >= 1000) formatted = converted.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      else if (converted >= 1) formatted = converted.toFixed(4);
+      else formatted = converted.toFixed(7);
+
+      convOutputEl.innerHTML = `Итого: <strong>${formatted} ${toId}</strong>`;
+    }
+
+    // Format helpers
+    function formatPrice(usdVal) {
+      if (!usdVal && usdVal !== 0) return '—';
+      const val = state.currency === 'RUB' ? usdVal * state.usdToRub : usdVal;
+      const prefix = state.currency === 'RUB' ? '₽' : '$';
+      if (val >= 1000) return prefix + val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (val >= 1) return prefix + val.toFixed(3);
+      if (val >= 0.01) return prefix + val.toFixed(4);
+      return prefix + val.toFixed(7);
+    }
+
+    function formatVolume(volUsd) {
+      if (!volUsd) return '—';
+      const val = state.currency === 'RUB' ? volUsd * state.usdToRub : volUsd;
+      const prefix = state.currency === 'RUB' ? '₽' : '$';
+      if (val >= 1e9) return prefix + (val / 1e9).toFixed(2) + 'B';
+      if (val >= 1e6) return prefix + (val / 1e6).toFixed(2) + 'M';
+      return prefix + (val / 1e3).toFixed(1) + 'K';
+    }
+
+    function flashElement(el, dir) {
+      if (!el || !dir) return;
+      const cls = dir === 'up' ? 'flash-up' : 'flash-down';
+      el.classList.remove('flash-up', 'flash-down');
+      void el.offsetWidth;
+      el.classList.add(cls);
+      clearTimeout(el._flashTimer);
+      el._flashTimer = setTimeout(() => el.classList.remove('flash-up', 'flash-down'), 450);
+    }
+
+    async function fetchRubRate() {
+      try {
+        const res = await fetch('https://api.binance.com/api/v3/ticker/price?symbol=USDTRUB');
+        if (res.ok) {
+          const data = await res.json();
+          if (data.price) state.usdToRub = parseFloat(data.price);
+        }
+      } catch (e) {}
+    }
+
+    async function fetchTickers() {
+      try {
+        const pairs = JSON.stringify(COINS.map(c => c.pair));
+        const res = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${encodeURIComponent(pairs)}`);
+        if (!res.ok) throw new Error('API error');
+        const list = await res.json();
+        list.forEach(item => {
+          const prev = state.tickers[item.symbol]?.price;
+          const next = parseFloat(item.lastPrice);
+          state.tickers[item.symbol] = {
+            price: next,
+            change: parseFloat(item.priceChangePercent),
+            high: parseFloat(item.highPrice),
+            low: parseFloat(item.lowPrice),
+            volume: parseFloat(item.quoteVolume)
+          };
+          if (prev && prev !== next) {
+            updateSingleCoinDOM(item.symbol, next > prev ? 'up' : 'down');
+          }
+        });
+        updateHeroDOM();
+        updateConverter();
+      } catch (e) {}
+    }
+
+    async function fetchKlines(silent = false) {
+      const loader = document.getElementById('chartLoader');
+      if (!silent) loader.classList.add('visible');
+      try {
+        const url = `https://api.binance.com/api/v3/klines?symbol=${state.selectedPair}&interval=${state.timeframe}&limit=120`;
+        const res = await fetch(url);
+        const raw = await res.json();
+        const mult = state.currency === 'RUB' ? state.usdToRub : 1;
+
+        const candles = raw.map(d => ({
+          time: Math.floor(d[0] / 1000),
+          open: parseFloat(d[1]) * mult,
+          high: parseFloat(d[2]) * mult,
+          low: parseFloat(d[3]) * mult,
+          close: parseFloat(d[4]) * mult,
+        }));
+
+        state.lastCandle = candles[candles.length - 1] || null;
+        const lineData = candles.map(c => ({ time: c.time, value: c.close }));
+
+        candleSeries.setData(candles);
+        areaSeries.setData(lineData);
+        if (!silent) chart.timeScale().fitContent();
+      } catch (e) {
+      } finally {
+        if (!silent) loader.classList.remove('visible');
+      }
+    }
+
+    let ws = null;
+    function connectWebSocket() {
+      const streams = COINS.map(c => `${c.pair.toLowerCase()}@miniTicker`).join('/');
+      ws = new WebSocket(`wss://stream.binance.com:9443/stream?streams=${streams}`);
+
+      ws.onmessage = (event) => {
+        try {
+          const msg = JSON.parse(event.data);
+          const d = msg.data;
+          if (!d || !d.s) return;
+
+          const pair = d.s;
+          const newPrice = parseFloat(d.c);
+          const openPrice = parseFloat(d.o);
+          const changePct = openPrice > 0 ? ((newPrice - openPrice) / openPrice) * 100 : 0;
+          const prevPrice = state.tickers[pair]?.price;
+
+          state.tickers[pair] = {
+            price: newPrice,
+            change: changePct,
+            high: parseFloat(d.h),
+            low: parseFloat(d.l),
+            volume: parseFloat(d.q)
+          };
+
+          const dir = prevPrice && prevPrice !== newPrice ? (newPrice > prevPrice ? 'up' : 'down') : null;
+          updateSingleCoinDOM(pair, dir);
+
+          if (pair === state.selectedPair) {
+            updateHeroDOM(dir);
+            if (state.lastCandle) {
+              const mult = state.currency === 'RUB' ? state.usdToRub : 1;
+              const liveVal = newPrice * mult;
+              state.lastCandle.close = liveVal;
+              if (liveVal > state.lastCandle.high) state.lastCandle.high = liveVal;
+              if (liveVal < state.lastCandle.low) state.lastCandle.low = liveVal;
+              candleSeries.update(state.lastCandle);
+              areaSeries.update({ time: state.lastCandle.time, value: liveVal });
+            }
+          }
+
+          const selectedCoin = COINS.find(c => c.pair === pair);
+          if (selectedCoin && (convFromEl.value === selectedCoin.symbol || convToEl.value === selectedCoin.symbol)) {
+            updateConverter();
+          }
+        } catch (e) {}
+      };
+
+      ws.onclose = () => {
+        setTimeout(connectWebSocket, 3000);
+      };
+    }
+
+    function updateHeroDOM(dir = null) {
+      const coin = COINS.find(c => c.pair === state.selectedPair) || COINS[0];
+      const data = state.tickers[coin.pair];
+
+      document.getElementById('heroBadge').textContent = coin.symbol;
+      document.getElementById('heroSymbol').textContent = `${coin.symbol} / ${state.currency === 'RUB' ? 'RUB' : 'USDT'}`;
+      document.getElementById('heroName').textContent = coin.name;
+
+      if (data) {
+        const priceEl = document.getElementById('heroPrice');
+        priceEl.textContent = formatPrice(data.price);
+        if (dir) flashElement(priceEl, dir);
+
+        const chEl = document.getElementById('heroChange');
+        const isUp = data.change >= 0;
+        chEl.textContent = `${isUp ? '+' : ''}${data.change.toFixed(2)}%`;
+        chEl.className = `price-change ${isUp ? 'up' : 'down'}`;
+
+        document.getElementById('statHigh').textContent = formatPrice(data.high);
+        document.getElementById('statLow').textContent = formatPrice(data.low);
+        document.getElementById('statVol').textContent = formatVolume(data.volume);
+      }
+    }
+
+    function updateSingleCoinDOM(pair, dir = null) {
+      const row = document.querySelector(`.coin-row[data-pair="${pair}"]`);
+      const t = state.tickers[pair];
+      if (!row || !t) return;
+
+      const priceEl = row.querySelector('.row-price');
+      const chEl = row.querySelector('.row-change');
+
+      priceEl.textContent = formatPrice(t.price);
+      chEl.textContent = `${t.change >= 0 ? '+' : ''}${t.change.toFixed(2)}%`;
+      chEl.style.color = t.change >= 0 ? 'var(--up)' : 'var(--down)';
+
+      if (dir) {
+        flashElement(priceEl, dir);
+        const tickCls = dir === 'up' ? 'tick-up' : 'tick-down';
+        row.classList.remove('tick-up', 'tick-down');
+        void row.offsetWidth;
+        row.classList.add(tickCls);
+        clearTimeout(row._tickTimer);
+        row._tickTimer = setTimeout(() => row.classList.remove('tick-up', 'tick-down'), 450);
+      }
+    }
+
+    function updateFavCounter() {
+      document.getElementById('favCount').textContent = state.favorites.length;
+    }
+
+    function toggleFavorite(pair) {
+      if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+      const idx = state.favorites.indexOf(pair);
+      if (idx >= 0) {
+        state.favorites.splice(idx, 1);
+      } else {
+        state.favorites.push(pair);
+      }
+      saveFavorites(state.favorites);
+      updateFavCounter();
+      renderList();
+    }
+
+    function renderList() {
+      const listEl = document.getElementById('coinList');
+      const query = state.search.toLowerCase().trim();
+
+      const filtered = COINS.filter(c => {
+        const matchesQuery = c.symbol.toLowerCase().includes(query) || c.name.toLowerCase().includes(query);
+        const matchesFav = !state.onlyFavorites || state.favorites.includes(c.pair);
+        return matchesQuery && matchesFav;
+      });
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="empty-msg">${
+          state.onlyFavorites ? 'В избранном пока пусто — нажми ★ на любой монете.' : 'Ничего не найдено.'
+        }</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(c => {
+        const t = state.tickers[c.pair];
+        const priceStr = t ? formatPrice(t.price) : '...';
+        const ch = t ? t.change : 0;
+        const chStr = t ? `${ch >= 0 ? '+' : ''}${ch.toFixed(2)}%` : '0.00%';
+        const chColor = ch >= 0 ? 'var(--up)' : 'var(--down)';
+        const isSelected = c.pair === state.selectedPair ? 'selected' : '';
+        const isFav = state.favorites.includes(c.pair);
+
+        return `
+          <div class="coin-row ${isSelected}" data-pair="${c.pair}">
+            <div class="row-left">
+              <button class="star-btn ${isFav ? 'active' : ''}" data-star="${c.pair}" title="В избранное">★</button>
+              <div class="row-icon">${c.symbol}</div>
+              <div>
+                <div class="row-sym">${c.symbol}</div>
+                <div class="row-name">${c.name}</div>
+              </div>
+            </div>
+            <div class="row-right">
+              <div class="row-price">${priceStr}</div>
+              <div class="row-change" style="color: ${chColor}">${chStr}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.star-btn').forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          toggleFavorite(btn.dataset.star);
+        };
+      });
+
+      document.querySelectorAll('.coin-row').forEach(row => {
+        row.onclick = () => {
+          if (tg?.HapticFeedback) tg.HapticFeedback.selectionChanged();
+          state.selectedPair = row.dataset.pair;
+          updateHeroDOM();
+          renderList();
+          fetchKlines();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+      });
+    }
+
+    // Event Listeners
+    document.querySelectorAll('.tf-btn').forEach(btn => {
+      btn.onclick = () => {
+        if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+        document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.timeframe = btn.dataset.tf;
+        fetchKlines();
+      };
+    });
+
+    document.getElementById('chartTypeBtn').onclick = (e) => {
+      if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+      if (state.chartType === 'candle') {
+        state.chartType = 'area';
+        e.target.textContent = 'Линия';
+        candleSeries.applyOptions({ visible: false });
+        areaSeries.applyOptions({ visible: true });
+      } else {
+        state.chartType = 'candle';
+        e.target.textContent = 'Свечи';
+        areaSeries.applyOptions({ visible: false });
+        candleSeries.applyOptions({ visible: true });
+      }
+    };
+
+    document.querySelectorAll('.curr-btn').forEach(btn => {
+      btn.onclick = () => {
+        if (tg?.HapticFeedback) tg.HapticFeedback.selectionChanged();
+        document.querySelectorAll('.curr-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.currency = btn.dataset.curr;
+        updateHeroDOM();
+        renderList();
+        fetchKlines();
+      };
+    });
+
+    document.getElementById('tabAll').onclick = () => {
+      state.onlyFavorites = false;
+      document.getElementById('tabAll').classList.add('active');
+      document.getElementById('tabFav').classList.remove('active');
+      renderList();
+    };
+
+    document.getElementById('tabFav').onclick = () => {
+      state.onlyFavorites = true;
+      document.getElementById('tabFav').classList.add('active');
+      document.getElementById('tabAll').classList.remove('active');
+      renderList();
+    };
+
+    document.getElementById('searchInput').oninput = (e) => {
+      state.search = e.target.value;
+      renderList();
+    };
+
+    convAmountEl.oninput = updateConverter;
+    convFromEl.onchange = updateConverter;
+    convToEl.onchange = updateConverter;
+
+    document.getElementById('swapConvBtn').onclick = () => {
+      if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+      const tmp = convFromEl.value;
+      convFromEl.value = convToEl.value;
+      convToEl.value = tmp;
+      updateConverter();
+    };
+
+    // Init
+    (async function init() {
+      initConverterSelects();
+      updateFavCounter();
+      renderList();
+      await fetchRubRate();
+      await fetchTickers();
+      renderList();
+      updateConverter();
+      await fetchKlines();
+      connectWebSocket();
+
+      setInterval(() => {
+        fetchTickers();
+        fetchKlines(true);
+      }, 10000);
+    })();
+  </script>
+</body>
+</html>
